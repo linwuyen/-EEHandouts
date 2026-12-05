@@ -32,8 +32,8 @@ try{
   await run('首頁「下一步」從第一章前測開始，並有四個學習入口',async()=>{
     await go(page,'index.html#home');
     assert.equal(await page.locator('#next-step').getAttribute('href'),'#pretest/ac');
-    assert.equal(await page.locator('.learn-panel').count(),4);
-    assert.equal(await page.locator('#learn-nav a').count(),4);
+    assert.equal(await page.locator('.learn-panel').count(),7);
+    assert.equal(await page.locator('#learn-nav a').count(),7);
     assert.match(await page.locator('#side-mastery').textContent(),/整體掌握 0%/);
     await page.screenshot({path:outDir+'/learning-home.png'});
   });

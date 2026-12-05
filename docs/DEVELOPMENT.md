@@ -124,6 +124,14 @@ Node.js 22 開發環境：執行 `npm ci --ignore-scripts`，再安裝 Chromium�
 - `learning.css`：上述頁面樣式與速查卡列印版面。
 - 儲存鍵：`<progressKey>.learn`，即 `ee.done.learn` 與 `ee.middle.done.learn`，內容為 `cards`、`meta`、`notes`、`pretest`。紀錄損壞時會從空白開始，不會讓頁面停止。
 
+## 視覺化模組
+
+- `visual-circuits.js`：Buck／Boost／反相 Buck-Boost／Flyback 的理想穩態模型（非同步二極體、電阻負載，用 K = 2Lfs/R′ 判斷 CCM／BCM／DCM）、SVG 電路圖與電流路徑、波形、推導步驟資料（`DERIVATIONS`），以及課節內嵌對照表（`LESSONS`）。純函式掛在 `globalThis.EE_VISUAL_MODEL`。
+- `tests/visual-models.mjs` 用模型自己的波形做數值積分，獨立驗證每個工作點的電感伏秒平衡與輸出電荷平衡（平均輸出電流 = Vo/R）、電流不為負、CCM 增益與教科書公式一致，並檢查電流路徑閉合、推導步驟引用的元件存在。共 180 個工作點，涵蓋 CCM 與 DCM。
+- `visual-views.js`：`#map`、`#progress`、`#visual/<拓撲>` 頁面與共用提示框。跨章先修關係在 `PREREQ`／`EXTERNAL`，是本站的教學編排，不出自原講義。
+- `visual.css`：淺色與深色模式各自一組單色階掌握度色階。動畫在 `prefers-reduced-motion` 時預設暫停。
+- 每日複習次數記在 `meta.log`（保留約 13 個月），連續天數由 `EE_LEARN.streak` 計算。
+
 ## 測試工具
 
 - `npm test`：與 CI 相同，執行 `test:ci` 與 `test:browser` 的明確清單（`tests/release-guard.mjs` 會稽核這些清單）。
