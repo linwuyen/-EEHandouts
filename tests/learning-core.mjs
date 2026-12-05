@@ -61,6 +61,11 @@ assert.equal(L.createStore(storage,'k').records().x.stage,1,'persisted');
 assert.equal(JSON.parse(mem.k).meta.newCount,1);
 s.note('les','  因為……所以……  ',T0);assert.equal(s.data.notes.les.text,'因為……所以……');
 s.note('les','',T0);assert.equal(s.data.notes.les,undefined);
+assert.equal(JSON.parse(mem.k).meta.log[L.dayKey(T0)],1,'activity log counts ratings per day');
+const log={};[0,1,2,4].forEach(k=>{log[L.dayKey(T0-k*DAY)]=3});
+assert.equal(L.streak(log,T0),3,'streak counts back from today until a gap');
+assert.equal(L.streak({[L.dayKey(T0-DAY)]:1},T0),1,'an empty today does not break yesterday\'s streak');
+assert.equal(L.streak({},T0),0);
 mem.bad='{oops';assert.deepEqual(L.createStore(storage,'bad').records(),{});
 mem.arr='{"cards":[1,2]}';assert.deepEqual(L.createStore(storage,'arr').records(),{});
 
