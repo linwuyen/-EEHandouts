@@ -36,6 +36,16 @@
     return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   }
 
+  function dayStamp(key) { var p = String(key).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getTime(); }
+
+  /** Consecutive days with at least one rating, ending today (or yesterday if today is empty). */
+  function streak(log, now) {
+    var n = 0, d = new Date(now);
+    if (!(log && log[dayKey(d.getTime())])) d.setDate(d.getDate() - 1);
+    while (log && log[dayKey(d.getTime())]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+
   /** Pure scheduler. Returns the next card record; never mutates `prev`. */
   function schedule(prev, grade, now) {
     if (GRADES.indexOf(grade) < 0) throw new Error('Unknown grade: ' + grade);
@@ -233,6 +243,12 @@
           data.meta.newCount = (Number(data.meta.newCount) || 0) + 1;
         }
         data.cards[id] = schedule(prev, grade, now);
+        // Daily activity for the progress heatmap; keep about 13 months.
+        var log = data.meta.log && typeof data.meta.log === 'object' ? data.meta.log : (data.meta.log = {});
+        var key = dayKey(now);
+        log[key] = (Number(log[key]) || 0) + 1;
+        var days = Object.keys(log);
+        if (days.length > 400) days.sort(function (a, b) { return dayStamp(a) - dayStamp(b); }).slice(0, days.length - 400).forEach(function (d) { delete log[d]; });
         save();
         return data.cards[id];
       },
@@ -257,6 +273,6 @@
     GRADES: GRADES, GRADE_LABELS: GRADE_LABELS, KIND_LABELS: KIND_LABELS,
     schedule: schedule, stageOf: stageOf, mastery: mastery, masteredCount: masteredCount,
     queue: queue, shuffle: shuffle, interleave: interleave, buildCards: buildCards,
-    createStore: createStore, dayKey: dayKey
+    createStore: createStore, dayKey: dayKey, dayStamp: dayStamp, streak: streak
   };
 });
