@@ -1,0 +1,166 @@
+/* Browser regression for the learning loop: next step, pretest, self-explanation,
+ * spaced review, page-guide self-rating, interleaved quiz, cheat sheet and mobile layout.
+ * Run against a local static server (PLAYWRIGHT_BASE_URL, default http://127.0.0.1:4173).
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {chromium} from 'playwright';
+
+const BASE=process.env.PLAYWRIGHT_BASE_URL||'http://127.0.0.1:4173';
+const outDir='tests/screenshots';
+await fs.mkdir(outDir,{recursive:true});
+const browser=await chromium.launch({headless:true});
+const failures=[];
+async function run(label,fn){
+  try{await fn();console.log('PASS',label)}
+  catch(err){failures.push(label);console.error('FAIL',label,err.stack)}
+}
+async function go(page,route){
+  await page.goto(BASE+'/'+route);
+  await page.locator('#main-content h1').first().waitFor({timeout:20000});
+}
+async function noOverflow(page,label){
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,label+' horizontal overflow');
+}
+
+try{
+  const ctx=await browser.newContext({viewport:{width:1440,height:900}});
+  const page=await ctx.newPage();
+  const errors=[];
+  page.on('pageerror',err=>errors.push(err.message));
+
+  await run('首頁「下一步」從第一章前測開始，並有四個學習入口',async()=>{
+    await go(page,'index.html#home');
+    assert.equal(await page.locator('#next-step').getAttribute('href'),'#pretest/ac');
+    assert.equal(await page.locator('.learn-panel').count(),4);
+    assert.equal(await page.locator('#learn-nav a').count(),4);
+    assert.match(await page.locator('#side-mastery').textContent(),/整體掌握 0%/);
+    await page.screenshot({path:outDir+'/learning-home.png'});
+  });
+
+  await run('前測不計分、完成後記錄並把下一步帶到第一節',async()=>{
+    await go(page,'index.html#pretest/ac');
+    for(let i=0;i<3;i++){
+      await page.locator('[data-action="pre-answer"]').first().click();
+      await page.locator('[data-action="pre-next"]').click();
+    }
+    await page.locator('.quiz-result h2',{hasText:'前測完成'}).waitFor();
+    assert.equal(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('ee.done.learn')).cards).length),0,'pretest must not schedule cards');
+    assert.equal(await page.locator('#next-step').getAttribute('href'),'#lesson/ac/power');
+  });
+
+  await run('一句話解釋在預測／探索後才開放，儲存後重新整理仍在',async()=>{
+    await go(page,'index.html#lesson/ac/power');
+    assert.equal(await page.locator('#lesson-explain').getAttribute('data-locked'),'true');
+    await page.locator('[data-explore]').click();
+    await page.waitForFunction(()=>document.querySelector('#lesson-explain').dataset.locked==='false');
+    await page.fill('#explain-text','因為被動符號約定下 p<0 代表送出能量，所以負功率不是儀表錯誤。');
+    await page.locator('[data-action="save-explain"]').click();
+    await page.reload();
+    await page.locator('#lesson-explain').waitFor();
+    assert.match(await page.locator('#explain-text').inputValue(),/被動符號約定/);
+  });
+
+  await run('標記完成把本節卡片排入今日複習，側欄顯示數量',async()=>{
+    await go(page,'index.html#lesson/ac/power');
+    await page.locator('[data-action="complete"]').click();
+    const badge=Number(await page.locator('#learn-nav .nav-badge').textContent());
+    assert.ok(badge>=2,'quiz + trap cards at least, got '+badge);
+    assert.equal(await page.locator('#next-step').getAttribute('href'),'#lesson/ac/rms','a few new cards do not interrupt reading');
+  });
+
+  await run('今日複習：自評卡揭曉後三段自評，選擇題自動判分',async()=>{
+    await go(page,'index.html#review');
+    const before=Number(await page.locator('.review-stats strong').nth(1).textContent());
+    for(let i=0;i<before;i++){
+      if(await page.locator('[data-action="review-pick"]').count()){
+        await page.locator('[data-action="review-pick"]').first().click();
+        await page.locator('[data-action="review-next"]').click();
+      }else{
+        await page.keyboard.press('Space');
+        await page.locator('.review-answer').waitFor();
+        await page.keyboard.press('3');
+      }
+    }
+    await page.locator('.review-empty h2',{hasText:'今天的複習完成了'}).waitFor();
+    const recs=await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('ee.done.learn')).cards));
+    assert.ok(recs.every(r=>r.reps>=1&&r.due>Date.now()),'every rated card has a future due time');
+    await page.screenshot({path:outDir+'/learning-review-done.png'});
+  });
+
+  await run('逐頁導讀「想過再揭曉」可自評並排程',async()=>{
+    await go(page,'index.html#slide/3');
+    await page.locator('.guide-check summary').click();
+    await page.locator('[data-rate-card="check:3"] [data-grade="hard"]').click();
+    await page.locator('[data-rate-card="check:3"] small',{hasText:'上次自評：模糊'}).waitFor();
+    const rec=await page.evaluate(()=>JSON.parse(localStorage.getItem('ee.done.learn')).cards['check:3']);
+    assert.equal(rec.stage,1);
+    assert.ok(Math.abs(rec.due-rec.last-86400000)<5,'hard on a new card → 1 day');
+  });
+
+  await run('跨章混合測驗：10 題、相鄰題目來自不同章節',async()=>{
+    await go(page,'index.html#mixed');
+    const chapters=[];
+    for(let i=0;i<10;i++){
+      await page.locator('[data-action="mixed-answer"]').first().click();
+      chapters.push((await page.locator('.quiz-card .pill').first().textContent()).split(' · ')[0]);
+      await page.locator('[data-action="mixed-next"]').click();
+    }
+    await page.locator('.quiz-result h2',{hasText:'混合測驗完成'}).waitFor();
+    for(let i=1;i<chapters.length;i++)assert.notEqual(chapters[i],chapters[i-1],'adjacent questions share a chapter: '+chapters.join(','));
+  });
+
+  await run('章末評量完成後步驟列顯示最佳分數',async()=>{
+    await go(page,'index.html#quiz/ac');
+    for(let i=0;i<6;i++){
+      await page.locator('[data-action="quiz-answer"]').first().click();
+      await page.locator('[data-action="quiz-next"]').click();
+    }
+    await go(page,'index.html#chapter/ac');
+    assert.match(await page.locator('.step-chip').nth(3).textContent(),/最佳 \d\/6/);
+    assert.match(await page.locator('.step-chip').nth(0).textContent(),/\d\/3/);
+    assert.match(await page.locator('.step-chip').nth(2).textContent(),/1\/6 則/);
+  });
+
+  await run('條件速查卡：每節一列，並帶入我的解釋',async()=>{
+    await go(page,'index.html#sheet/all');
+    assert.equal(await page.locator('.sheet-table tbody tr').count(),38);
+    assert.match(await page.locator('.sheet-note').first().textContent(),/被動符號約定/);
+    await page.emulateMedia({media:'print'});
+    assert.equal(await page.locator('.sidebar').isVisible(),false,'print hides navigation');
+    await page.emulateMedia({media:'screen'});
+  });
+
+  await run('中冊：獨立儲存、R2 逐頁讀圖可自評',async()=>{
+    await go(page,'middle.html#slide/60');
+    await page.locator('[data-rate-card="reading:60"] [data-grade="good"]').click();
+    const mid=await page.evaluate(()=>JSON.parse(localStorage.getItem('ee.middle.done.learn')).cards['reading:60']);
+    assert.equal(mid.stage,1);
+    await go(page,'middle.html#path');
+    assert.equal(await page.locator('.path-row').count(),7);
+    assert.ok(await page.locator('a[href="workbench/buck-assessment.html"]').count()>=1);
+    await go(page,'middle.html#sheet/mid-boost');
+    assert.equal(await page.locator('.sheet-table tbody tr').count(),6);
+  });
+
+  await run('手機 390px：路徑、複習、速查卡、混合測驗不橫向溢位',async()=>{
+    const m=await browser.newPage({viewport:{width:390,height:844}});
+    for(const r of ['index.html#path','index.html#review','index.html#sheet/all','index.html#mixed','index.html#chapter/ac','middle.html#path']){
+      await go(m,r);await noOverflow(m,r);
+    }
+    await m.screenshot({path:outDir+'/learning-mobile.png',fullPage:true});
+    await m.close();
+  });
+
+  await run('損壞的本機紀錄不會讓網站停止',async()=>{
+    await page.evaluate(()=>localStorage.setItem('ee.done.learn','{not json'));
+    await go(page,'index.html#review');
+    assert.match(await page.locator('#main-content h1').textContent(),/今日複習/);
+  });
+
+  assert.deepEqual(errors,[],'page errors: '+errors.join(' | '));
+}finally{
+  await browser.close();
+}
+if(failures.length){console.error('learning-smoke failures:',failures);process.exit(1)}
+console.log('learning-smoke: all checks passed');
