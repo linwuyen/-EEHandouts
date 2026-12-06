@@ -66,6 +66,20 @@ for(const [id,der] of Object.entries(V.DERIVATIONS)){
     assert.ok([null,'on','off','period'].includes(s.interval),id+' interval');
   });
 }
+// CCM-only derivations carry a DCM form that reproduces the model's Vo with the actual D2.
+let dcmChecked=0;
+for(const [id,der] of Object.entries(V.DERIVATIONS)){
+  if(!der.ccmOnly)continue;
+  assert.ok(der.dcm&&der.dcm.tex&&der.dcm.plain,id+' has a DCM form');
+  for(const [topo,p] of cases){
+    if(topo!==der.topo)continue;
+    const s=V.solve(topo,p);
+    if(s.ccm)continue;
+    close(der.dcm.vo(s),s.vo,1e-9,id+' DCM Vo '+JSON.stringify(p));dcmChecked++;
+  }
+}
+assert.ok(dcmChecked>=30,'DCM derivation checks: '+dcmChecked);
+assert.equal(V.DERIVATIONS['buck-boundary'].ccmOnly,undefined,'boundary derivation is valid in both modes');
 assert.match(V.DERIVATIONS['buck-vs'].steps.at(-2).plain,/Vo = D·Vin/);
 assert.match(V.DERIVATIONS['boost-vs'].steps.at(-1).plain,/Vo = Vin \/ \(1 − D\)/);
 

@@ -218,7 +218,8 @@
   /* ------------------------------------------------------- derivations */
   var DERIVATIONS = {
     'buck-vs': {
-      topo: 'buck', title: 'Buck：伏秒平衡推出 Vo = D·Vin',
+      topo: 'buck', title: 'Buck：伏秒平衡推出 Vo = D·Vin', ccmOnly: true,
+      dcm: { tex: '(V_{in}-V_o)D-V_oD_2=0\\;\\Rightarrow\\;V_o=\\frac{D}{D+D_2}V_{in}', plain: '(Vin − Vo)·D − Vo·D2 = 0 ⇒ Vo = D/(D + D2) · Vin', vo: function (s) { return s.params.vin * s.d / (s.d + s.d2); } },
       steps: [
         { text: 'ON 區間：S 導通，電感左端接 Vin、右端接 Vo。', tex: 'v_L=V_{in}-V_o', plain: 'vL = Vin − Vo', parts: ['S', 'L'], interval: 'on' },
         { text: 'OFF 區間：二極體續流，電感左端接地。', tex: 'v_L=-V_o', plain: 'vL = −Vo', parts: ['D', 'L'], interval: 'off' },
@@ -237,30 +238,33 @@
       ]
     },
     'boost-vs': {
-      topo: 'boost', title: 'Boost：伏秒平衡推出 Vo = Vin/(1 − D)',
+      topo: 'boost', title: 'Boost：伏秒平衡推出 Vo = Vin/(1 − D)', ccmOnly: true,
+      dcm: { tex: 'V_{in}D+(V_{in}-V_o)D_2=0\\;\\Rightarrow\\;V_o=\\frac{D+D_2}{D_2}V_{in}', plain: 'Vin·D + (Vin − Vo)·D2 = 0 ⇒ Vo = (D + D2)/D2 · Vin', vo: function (s) { return s.params.vin * (s.d + s.d2) / s.d2; } },
       steps: [
         { text: 'ON：S 把電感右端接地，電感兩端就是 Vin。', tex: 'v_L=V_{in}', plain: 'vL = Vin', parts: ['L', 'S'], interval: 'on' },
         { text: 'OFF：電感經二極體接到輸出，右端被 Vo 鉗住。', tex: 'v_L=V_{in}-V_o', plain: 'vL = Vin − Vo', parts: ['L', 'D'], interval: 'off' },
         { text: '伏秒平衡：ON 的正面積等於 OFF 的負面積。', tex: 'V_{in}DT_s+(V_{in}-V_o)(1-D)T_s=0', plain: 'Vin·D·Ts + (Vin − Vo)·(1−D)·Ts = 0', parts: ['L'], interval: 'period' },
-        { text: '解出輸出。D 越接近 1 增益越大；但真實電路有銅損，增益不會無限大（見 Boost 寄生電阻課節）。', tex: 'V_o=\\frac{V_{in}}{1-D}', plain: 'Vo = Vin / (1 − D)', parts: ['C', 'R'], interval: null }
+        { text: '解出輸出（只在 CCM 成立）。D 越接近 1 增益越大；但真實電路有銅損，增益不會無限大（見 Boost 寄生電阻課節）。', tex: 'V_o=\\frac{V_{in}}{1-D}', plain: 'Vo = Vin / (1 − D)', parts: ['C', 'R'], interval: null }
       ]
     },
     'buckboost-vs': {
-      topo: 'buckboost', title: '反相 Buck-Boost：|Vo| = D/(1 − D)·Vin',
+      topo: 'buckboost', title: '反相 Buck-Boost：|Vo| = D/(1 − D)·Vin', ccmOnly: true,
+      dcm: { tex: 'V_{in}D-|V_o|D_2=0\\;\\Rightarrow\\;|V_o|=\\frac{D}{D_2}V_{in}', plain: 'Vin·D − |Vo|·D2 = 0 ⇒ |Vo| = D/D2 · Vin', vo: function (s) { return s.params.vin * s.d / s.d2; } },
       steps: [
         { text: 'ON：電感直接接 Vin，輸出側斷開。', tex: 'v_L=V_{in}', plain: 'vL = Vin', parts: ['S', 'L'], interval: 'on' },
         { text: 'OFF：電感經二極體接到輸出，輸出是負電壓。', tex: 'v_L=-|V_o|', plain: 'vL = −|Vo|', parts: ['L', 'D'], interval: 'off' },
         { text: '伏秒平衡。', tex: 'V_{in}DT_s-|V_o|(1-D)T_s=0', plain: 'Vin·D·Ts − |Vo|·(1−D)·Ts = 0', parts: ['L'], interval: 'period' },
-        { text: 'D < 0.5 降壓、D > 0.5 升壓，極性反相。', tex: '|V_o|=\\frac{D}{1-D}V_{in}', plain: '|Vo| = D/(1−D) · Vin', parts: ['C', 'R'], interval: null }
+        { text: 'D < 0.5 降壓、D > 0.5 升壓，極性反相（只在 CCM 成立）。', tex: '|V_o|=\\frac{D}{1-D}V_{in}', plain: '|Vo| = D/(1−D) · Vin', parts: ['C', 'R'], interval: null }
       ]
     },
     'flyback-vs': {
-      topo: 'flyback', title: 'Flyback：Vo = (Ns/Np)·D/(1 − D)·Vin',
+      topo: 'flyback', title: 'Flyback：Vo = (Ns/Np)·D/(1 − D)·Vin', ccmOnly: true,
+      dcm: { tex: 'V_{in}D-nV_oD_2=0\\;\\Rightarrow\\;V_o=\\frac{1}{n}\\cdot\\frac{D}{D_2}V_{in}', plain: 'Vin·D − n·Vo·D2 = 0 ⇒ Vo = (1/n) · D/D2 · Vin', vo: function (s) { return s.params.vin * s.d / (s.n * s.d2); } },
       steps: [
         { text: 'ON：一次側激磁電感接 Vin；二次側二極體反偏，能量存進磁芯。', tex: 'v_{L_m}=V_{in}', plain: 'vLm = Vin', parts: ['L', 'S'], interval: 'on' },
         { text: 'OFF：二次側導通，輸出電壓經匝比反射回一次側（n = Np/Ns）。', tex: 'v_{L_m}=-n\\,V_o', plain: 'vLm = −n·Vo', parts: ['Ns', 'D'], interval: 'off' },
         { text: '對激磁電感做伏秒平衡。', tex: 'V_{in}DT_s-nV_o(1-D)T_s=0', plain: 'Vin·D·Ts − n·Vo·(1−D)·Ts = 0', parts: ['L', 'Ns'], interval: 'period' },
-        { text: '就是 Buck-Boost 再乘上匝比，並且輸入輸出隔離。', tex: 'V_o=\\frac{1}{n}\\cdot\\frac{D}{1-D}V_{in}', plain: 'Vo = (1/n) · D/(1−D) · Vin', parts: ['C', 'R'], interval: null }
+        { text: '就是 Buck-Boost 再乘上匝比，並且輸入輸出隔離（只在 CCM 成立）。', tex: 'V_o=\\frac{1}{n}\\cdot\\frac{D}{1-D}V_{in}', plain: 'Vo = (1/n) · D/(1−D) · Vin', parts: ['C', 'R'], interval: null }
       ]
     }
   };
@@ -378,7 +382,7 @@
         '</div>' +
         (st.deriv ? '<section class="cv-derive" aria-label="公式逐步推導"><div class="cv-derive-head"><h3>公式逐步推導</h3>' +
           ((DERIVATIONS_BY_TOPO[topo] || []).length > 1 ? '<label><span class="sr-only">選擇推導</span><select data-cv="deriv">' + derivOptions() + '</select></label>' : '<span class="muted">' + esc(DERIVATIONS[st.deriv].title) + '</span>') +
-          '</div><ol class="cv-steps"></ol><div class="cv-derive-nav"><button type="button" class="btn" data-cv="dprev">← 上一步</button><span class="cv-step-count"></span><button type="button" class="btn btn-primary" data-cv="dnext">下一步 →</button></div></section>' : '') +
+          '</div><div class="cv-dcm-note" role="status" hidden></div><ol class="cv-steps"></ol><div class="cv-derive-nav"><button type="button" class="btn" data-cv="dprev">← 上一步</button><span class="cv-step-count"></span><button type="button" class="btn btn-primary" data-cv="dnext">下一步 →</button></div></section>' : '') +
         '<p class="cv-note muted">理想教學模型：非同步二極體、元件無損、電阻負載、穩態且一週期內 Vo 視為定值。虛線流動的速度與電流大小成正比；Flyback 顯示一次側參考的激磁電流。不是 SPICE，也不能當設計驗收。</p></div>';
       redraw();
     }
@@ -408,6 +412,18 @@
         try { root.katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: true, trust: false, strict: 'warn' }); } catch (err) { /* keep plain text */ }
       });
       host.querySelector('.cv-step-count').textContent = (st.step + 1) + ' / ' + D.steps.length;
+      // CCM-only derivations must not present the CCM result while the model is in DCM.
+      var note = host.querySelector('.cv-dcm-note');
+      var dcm = D.ccmOnly && S && !S.ccm && D.dcm;
+      note.hidden = !dcm;
+      if (dcm) {
+        note.innerHTML = '<strong>目前是 DCM：這組推導只在 CCM 成立。</strong><p>上面假設 OFF 區間是 (1 − D)Ts；DCM 時電感電流在 ' + fmt(S.d + S.d2, 3) + 'Ts 就歸零，零電流區間的電感電壓是 0。伏秒平衡要改用實際放電時間 D₂Ts：</p>' +
+          '<div class="cv-tex" data-tex="' + esc(D.dcm.tex) + '"><span class="cv-tex-plain">' + esc(D.dcm.plain) + '</span></div>' +
+          '<p>此刻 D = ' + fmt(S.d, 3) + '、D₂ = ' + fmt(S.d2, 3) + ' ⇒ ' + (topo === 'buckboost' ? '|Vo|' : 'Vo') + ' = ' + fmt(D.dcm.vo(S), 2) + ' V（CCM 公式會算出 ' + fmt(TOPOLOGIES[topo].mCCM(S.d) * S.params.vin / S.n, 2) + ' V）。D₂ 本身由負載決定，所以 DCM 的增益和 R、L、fs 有關。</p>';
+        if (root.katex) note.querySelectorAll('[data-tex]').forEach(function (el) {
+          try { root.katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: true, trust: false, strict: 'warn' }); } catch (err) { /* keep plain text */ }
+        });
+      }
       host.querySelector('[data-cv="dprev"]').disabled = st.step === 0;
       host.querySelector('[data-cv="dnext"]').disabled = st.step === D.steps.length - 1;
       var step = D.steps[st.step];
