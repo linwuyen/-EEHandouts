@@ -70,6 +70,8 @@
 .cv-derive{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .cv-derive-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .cv-derive-head h3{margin:0;font-size:15px}
+.cv-dcm-note{margin:10px 0;padding:10px 14px;border:1px solid var(--warn);border-left-width:4px;border-radius:10px;background:var(--paper-2);font-size:13px;line-height:1.7}
+.cv-dcm-note p{margin:4px 0}
 .cv-steps{margin:10px 0;padding-left:22px}
 .cv-steps li{margin:6px 0;padding:8px 10px;border-radius:10px;opacity:.6}
 .cv-steps li.current{opacity:1;background:var(--accent-soft)}

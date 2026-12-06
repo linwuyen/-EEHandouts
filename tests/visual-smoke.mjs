@@ -46,8 +46,11 @@ try{
     assert.equal(await phase(page),'zero');
     assert.equal(await page.locator('[data-flow="cap"].active').count(),1);
     assert.match(await page.locator('.cv-readouts').textContent(),/0\.00 A/);
+    assert.equal(await page.locator('.cv-dcm-note').isVisible(),true,'CCM-only derivation warns in DCM');
+    assert.match(await page.locator('.cv-dcm-note').textContent(),/D₂/);
     await page.locator('[data-cv="reset"]').click();
     assert.match(await page.locator('.cv-mode').textContent(),/^CCM/);
+    assert.equal(await page.locator('.cv-dcm-note').isVisible(),false);
   });
 
   await run('公式逐步推導：每一步標亮對應元件與區間',async()=>{
@@ -64,7 +67,18 @@ try{
     await page.screenshot({path:outDir+'/visual-buck.png'});
   });
 
+  await run('Boost 進入 DCM 時，推導改用實際放電區間 D₂ 且數值與模型一致',async()=>{
+    await go(page,'index.html#visual/boost');
+    await page.locator('[data-cv="r"]').fill('100');
+    assert.match(await page.locator('.cv-mode').textContent(),/^DCM/);
+    const note=await page.locator('.cv-dcm-note').textContent();
+    const vo=(await page.locator('.cv-readouts div').first().textContent()).match(/([\d.]+) V/)[1];
+    assert.match(note,new RegExp('Vo = '+vo.replace('.','\\.')+' V'),'DCM result equals model Vo '+vo);
+    assert.match(note,/CCM 公式會算出 24\.00 V/);
+  });
+
   await run('四種拓撲都能切換並畫出完整電路',async()=>{
+    await go(page,'index.html#visual/buck');
     for(const [t,parts] of [['boost',6],['buckboost',6],['flyback',7]]){
       await page.locator('a[href="#visual/'+t+'"]').first().click();
       await page.waitForFunction(x=>document.querySelector('.cv')?.dataset.topo===x,t);
