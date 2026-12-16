@@ -205,7 +205,7 @@
   function slideCards(start,end){
     var cards=[];
     for(var p=start;p<=end;p++){
-      var c=chapterForPage(p),matches=related(c,p),text=sourceText[p]||'',preview=/^\d+\s*$/.test(text.trim())?'本頁以圖片／公式為主，請載入原始 PDF':text.trim().replace(/\s+/g,' ').slice(0,110);
+      var c=chapterForPage(p),matches=related(c,p),text=sourceText[p]||'',preview=!text.trim()?'請載入自己的講義 PDF 查看原文':/^\d+\s*$/.test(text.trim())?'本頁以圖片／公式為主，請載入原始 PDF':text.trim().replace(/\s+/g,' ').slice(0,110);
       var links=matches.map(function(l){return '<a href="'+lessonPath(c,l)+'" class="slide-lesson-link">'+e(l.title)+' →</a>'}).join('');
       cards.push('<article class="slide-card" id="slide-p'+p+'"><span class="slide-pageno">P.'+p+'</span><div><a class="slide-title-link" href="#slide/'+p+'"><h3>'+e(D.slideTitles[p]||('第 '+p+' 頁'))+'</h3></a><p>'+(c?e(c.short):readingSection(p)?e(readingSection(p)[2]):'原講義資訊頁')+(preview?' · '+e(preview):'')+'</p><div class="slide-card-links"><a href="#slide/'+p+'">'+e(D.pageTextLink||'查看原始文字與 PDF 對照')+' →</a>'+links+'</div></div></article>');
     }
@@ -275,8 +275,10 @@
     var c=chapterForPage(p),matches=related(c,p);
     var links=matches.map(function(l){return buttonLink(lessonPath(c,l),'學習：'+l.title)}).join('');
     var text=sourceText[p]||'';
-    var hasOnlyPageNumber=/^\d+\s*$/.test(text.trim()) || !text.trim();
-    var transcript=hasOnlyPageNumber?
+    var hasOnlyPageNumber=/^\d+\s*$/.test(text.trim());
+    var transcript=!text.trim()?
+      '<div class="content-note">本站不收錄講義原文。請載入你自己持有的講義 PDF，在本機查看這一頁的完整內容。</div>':
+      hasOnlyPageNumber?
       '<div class="content-note">本頁的可抽取文字只有頁碼或完全空白，表示主要資訊位於圖片／公式中。請載入原始 PDF 查看完整內容。</div>':
       '<pre class="slide-transcript">'+e(text)+'</pre>';
     return '<div class="lesson-layout" style="--c:'+(c?c.accent:'#4899EF')+'">'+

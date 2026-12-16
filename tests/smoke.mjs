@@ -804,7 +804,7 @@ async function waitSourceReady(page,p){
 }
 await run('實際 PDF 頁數與內容驗證，以及 canvas 逐頁呈現',async()=>{
   await navigate(page,'#slide/24');
-  assertCheck('第24頁仍能看到原講義抽取文字',await page.locator('.slide-transcript').innerText().then(t=>t.includes('變壓器等效電路')));
+  assertCheck('第24頁不收錄講義原文，提示載入本機 PDF',await page.locator('.slide-transcript').count()===0 && await page.locator('.content-note').first().innerText().then(t=>t.includes('不收錄講義原文')));
   assertCheck('PDF 檔案選擇器',await page.locator('#source-pdf-file').count()===1);
 
   const badCount=await makeSourceFixture(106,true);
