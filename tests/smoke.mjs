@@ -855,9 +855,12 @@ await run('實際 PDF 頁數與內容驗證，以及 canvas 逐頁呈現',async(
   assertCheck('清除後 IndexedDB 無殘留 PDF',!cached);
 });
 await run('沒有文字的投影片顯示正確提示',async()=>{
+  // slide-text.js was removed: every page, including the former image-only
+  // pages, now shows the "load your own PDF" note and never a transcript.
   for(const p of [23,52,84,92]){
     await navigate(page,'#slide/'+p);
-    assertCheck('第 '+p+' 頁有圖片提示',await page.locator('.content-note').innerText().then(t=>t.includes('只有頁碼')));
+    assertCheck('第 '+p+' 頁不顯示講義原文',await page.locator('.slide-transcript').count()===0);
+    assertCheck('第 '+p+' 頁提示載入本機 PDF',await page.locator('.content-note').first().innerText().then(t=>t.includes('不收錄講義原文')));
   }
 });
 await run('全部 7 個互動實驗',async()=>{
